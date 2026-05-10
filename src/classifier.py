@@ -191,7 +191,7 @@ def _fit_and_evaluate(
         y_prob=y_prob,
         accuracy=accuracy_score(y_test, y_pred),
         f1_macro=f1_score(y_test, y_pred, average="macro", zero_division=0),
-        log_loss_val=log_loss(y_test, y_prob),
+        log_loss_val=log_loss(y_test, y_prob, labels=[0, 1, 2]),
     )
 
 

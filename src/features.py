@@ -24,7 +24,7 @@ from .dc_events import DCEvent, events_to_dataframe, extract_dc_events
 def build_dc_features(
     prices: pd.Series,
     theta: float,
-    rolling_window: int = 20,  # number of events for rolling stats
+    rolling_window: int = 10,  # number of events for rolling stats
 ) -> pd.DataFrame:
     """
     Construct DC-derived features on a 1-minute grid.
@@ -39,26 +39,29 @@ def build_dc_features(
       roll_R_mean    : rolling mean overshoot ratio
     """
     events = extract_dc_events(prices, theta)
-    if len(events) < rolling_window + 1:
+    min_events = max(3, rolling_window // 2)
+    if len(events) < min_events:
         return pd.DataFrame(index=prices.index)
 
-    df = events_to_dataframe(events).dropna(subset=["overshoot_ratio", "inter_event_s"])
+    df = events_to_dataframe(events).dropna(subset=["overshoot_ratio", "inter_event_time_s"])
 
-    # Rolling statistics over the last N events
-    df["roll_tmv_mean"] = df["tmv"].rolling(rolling_window).mean()
-    df["roll_R_mean"] = df["overshoot_ratio"].rolling(rolling_window).mean()
+    min_p = max(1, rolling_window // 2)
+    # Rolling statistics over the last N events (min_periods=half window so early events contribute)
+    df["roll_tmv_mean"] = df["tmv"].rolling(rolling_window, min_periods=min_p).mean()
+    df["roll_R_mean"] = df["overshoot_ratio"].rolling(rolling_window, min_periods=min_p).mean()
 
     # Event frequency: events per hour based on rolling inter-event times
-    df["event_freq_1h"] = 3600.0 / df["inter_event_s"].rolling(rolling_window).mean()
+    df["event_freq_1h"] = 3600.0 / df["inter_event_time_s"].rolling(rolling_window, min_periods=min_p).mean()
 
-    # Coastal count: oscillations between consecutive confirmed events
-    df["coastal_count"] = _count_coastals(prices, events)
+    # Coastal count: aligned by index join (returns Series indexed by event timestamps)
+    coastal = _count_coastals(prices, events)
+    df["coastal_count"] = coastal.reindex(df.index)
 
     # Select and rename final features
     feat_cols = [
         "tmv",
         "overshoot_ratio",
-        "inter_event_s",
+        "inter_event_time_s",
         "coastal_count",
         "event_freq_1h",
         "roll_tmv_mean",
