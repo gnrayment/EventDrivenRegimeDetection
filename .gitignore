@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+
+# Data (tick data is large — store externally or in DVC)
+data/raw/
+data/processed/
+*.csv.gz
+*.parquet
+
+# Results (regeneratable)
+results/figures/
+results/shap/
+results/metrics/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# macOS
+.DS_Store
+
+# Secrets / credentials
+.env
+*.key
+
+# Coverage / test artifacts
+.coverage
+htmlcov/
+.pytest_cache/
